@@ -212,64 +212,130 @@ MIT. Use it, teach with it, change the numbers.
 ## Chronology: human experience behind the AI
 
 This project was not made by AI alone. Again and again, the AI produced
-plausible code or explanations, and the human with the real board in his
-hands saw the problem, tested it, and pushed the work forward.
+plausible code or explanations, and I, with the real board in my hands,
+saw the problem, tested it, and pushed the work forward.
 
-- 2026-12-21: I show ESP-WebFlasher, his browser LAB that loads
-  machine bytes into IRAM. The AI first treats it like a normal flasher;
-  I explain the educational point: browser -> visible bytes ->
-  IRAM -> register -> pin, the missing naked practice.
+- 2026-12-21, ESP-WebFlasher.
+  Problem: AI treats it like a normal flasher and wants to redesign the
+  first screen.
+  Solved with my help: I explain the educational point, browser ->
+  visible bytes -> IRAM -> register -> pin, the missing naked practice.
+  My exact words in English: "leave it, I think about this later, I
+  wanted to know if something similar exists and if it is educational, a
+  missing piece on an internet full of philosophy but with less practice."
 
-- 2026-12-21: AI checks GPIO2+GPIO14 and D3 tables. Some bytes look
-  right in words but do not encode the described Xtensa instructions.
-  I insist: it works on my board. Together we separate "LED lit"
-  from "byte label correct": `movi a4,32` is `42 A0 20`, not `42 20 00`.
+- 2026-12-21, wrong movi bytes.
+  Problem: bytes look right in words but do not encode the described
+  Xtensa instruction; LED lit does not prove label correct.
+  Solved with my help: I insist it works on my board, we separate real
+  effect from encoding: `movi a4,32` is `42 A0 20`, not `42 20 00`.
+  My exact words in English: "but why wrong? it works!"
 
-- 2026-12-21: AI confuses WeMos pin names, D2/GPIO4. My real
-  board is WeMos D1 Uno form: D3=GPIO5, D4=GPIO4, D2=GPIO16, D8=GPIO15.
-  Human hardware knowledge corrects AI board assumption.
+- 2026-12-21, WeMos pin names.
+  Problem: AI confuses D2/GPIO4, wrong board assumption.
+  Solved with my help: my real board is WeMos D1 Uno form: D3=GPIO5,
+  D4=GPIO4, D2=GPIO16, D8=GPIO15.
 
-- 2026-12-21: D8/GPIO15 and A4988 ENABLE. AI gives wrong IOMUX and
-  wrong W1TC address, then corrects them: IOMUX `0x60000810 = 0x30`,
-  W1TS `0x60000304`, W1TC `0x60000308`. My observation that D8 is
-  driven high strongly, not weak pull-up, keeps the diagnosis honest.
+- 2026-12-21, D8 and A4988 ENABLE.
+  Problem: AI gives wrong IOMUX and wrong W1TC address.
+  Solved with my help: my observation that D8 is driven high strongly,
+  light not weak, keeps diagnosis honest; correct IOMUX `0x60000810 =
+  0x30`, W1TS `0x60000304`, W1TC `0x60000308`.
 
-- 2026-12-22: NEMA motor video. AI montage voice drifts and skips
-  actions. I reject it: sound shifted even where it was good.
-  New human method: film piece by piece together, approve each piece,
-  familiar image before technical word, registers as electrician panel.
+- 2026-12-22, NEMA video montage.
+  Problem: AI voice drifts, skips actions, sound shifted.
+  Solved with my help: I reject montage, new method film piece by piece
+  together, approve each piece before continuing.
+  My exact words in English: "no, the sound is shifted also from parts
+  that were good, better make me a script and tomorrow I make another
+  video."
 
-- 2026-12-23: HTML only bytes. I want `pezzo` with only numbers,
-  no helper hiding bytes. AI removes helpers, SYNC, reply reading.
-  Then real test: onboard LED lights, external D3 does not. Human test
-  reveals direct GPIO_OUT clears other bits; fix is GPIO_OUT_W1TS.
+- 2026-12-22, teaching words.
+  Problem: technical words first create anxiety for beginners.
+  Solved with my help: familiar image first, registers as electrician
+  panel with switches, technical word after.
+  My exact words in English: "technical words like registers create
+  anxiety if you have never heard them."
 
-- 2026-12-23: Editable opcode table. I refuse LED OFF button and
-  close-port button: he wants to change the number himself and reuse
-  the open port. AI learns: less automation, more visible mechanism.
+- 2026-12-23, only numbers.
+  Problem: helper functions hide bytes, mechanism not visible.
+  Solved with my help: `pezzo` variable with only numbers, envelopes
+  written byte by byte, explanations inside JS.
+  My exact words in English: "but I want a pezzo variable with only
+  numbers." And: "because if we do not read the reply, it makes no
+  sense to send questions."
 
-- 2026-12-23: SYNC restored with reply read. I test masks live:
-  `42 A0 20` D3, `42 A0 10` D4, `42 A0 30` both LEDs. Mask addition is
-  proved on real LEDs, not only explained.
+- 2026-12-23, onboard LED instead of external D3.
+  Problem: direct GPIO_OUT write clears other bits, onboard LED active
+  low lights, external LED does not.
+  Solved with my help: my real test shows it; fix GPIO_OUT_W1TS
+  `0x60000304`, set only bit 5, other pins untouched.
 
-- 2026-12-23: GitHub repo and English README published by me.
-  Reddit calls it slop. Human answer is not philosophy: visible bytes,
-  real board, real LED, video proof, ask for one wrong byte.
+- 2026-12-23, editable opcode table.
+  Problem: automation buttons hide the lesson.
+  Solved with my help: I refuse LED OFF button and close-port button;
+  I change number myself, port stays open and is reused.
 
-- 2026-12-23 evening: JS separated, SEO/AI header, complete tutorial
-  under index. AI makes static ASM table; page stops loading well.
-  I report immediately: you ruined it, it does not write below.
-  Table returns to JS-created, tutorial table below stays readable by AI.
+- 2026-12-23, masks live.
+  Problem: mask explanation alone is abstract.
+  Solved with my help: I test `42 A0 20` D3, `42 A0 10` D4, `42 A0 30`
+  both LEDs; mask addition proved on real LEDs.
+  My exact words in English: "if we want this LED we write 10, if we
+  want this one we write 20, and if we want both we write 30."
 
-- 2026-12-23 evening: Log div under ASM table, 10 lines, autoscroll.
-  I find a small bug: no announcement when port already open.
-  Fix: log "Port already open - reusing it".
+- 2026-12-23, GitHub and Reddit slop.
+  Problem: repo called slop, AI-looking.
+  Solved with my help: visible bytes, real board, real LED, video
+  proof, chronology with AI mistakes and human corrections.
 
-- 2026-12-23 evening: SYNC reply shows garbage bytes. I ask where
-  they come from. Explanation: boot log bytes at wrong baud before real
-  reply. Fix: ignore bytes before `C0 01 08`, cut at final `C0`.
+- 2026-12-23 evening, separate JS and tutorial.
+  Problem: one-file claim no longer true, AI/search may not read table.
+  Solved with my help: separate `uploader.js`, header for AI/search,
+  complete tutorial under index, ASM table readable in tutorial.
+  My exact words in English: "I want separate JS." And: "but do not ruin
+  the current index, leave the table with code as it is."
+
+- 2026-12-23 evening, static ASM table breaks page.
+  Problem: page does not write below, does not load.
+  Solved with my help: I report immediately, table returns to JS-created,
+  tutorial table below stays readable by AI.
+  My exact words in English: "you ruined it, it does not write below
+  anymore, it does not load." And: "but I changed nothing, when you made
+  visible code that before JS created, this happened."
+
+- 2026-12-23 evening, log div and port announcement.
+  Problem: reply log not visible enough, no announcement port already
+  open.
+  Solved with my help: div under ASM table, 10 lines, autoscroll, log
+  "Port already open - reusing it".
+  My exact words in English: "put the reply in a div under the ASM div,
+  scrollable, with 10 lines autoscroll." Then: "only there is a small
+  bug, it does not announce port already open when you want to connect
+  if port is already open."
+
+- 2026-12-23 evening, SYNC garbage bytes.
+  Problem: SYNC reply mixed with boot-log bytes at wrong baud.
+  Solved with my help: I ask where bytes come from; fix ignore bytes
+  before real reply `C0 01 08`, cut at final `C0`.
+  My exact words in English: "but where do these bytes come from?"
+  "but why, if we do not receive sync, does the bootloader not start?"
+  "so it sends extra bytes?" "does it make the code heavier if you do
+  it?" "then do it."
+
+- 2026-12-23 evening, impossible port already open.
+  Problem: click, choose port, connect, nothing below; USB reinserted,
+  click again says port already open, impossible, twice.
+  Solved with my help: my exact test sequence reveals JS kept old port
+  object after USB disconnect; fix on disconnect or error forget port,
+  next click asks to choose again.
+  My exact words in English: "attention, I clicked the button, choose
+  port appeared, I chose, connect, but nothing appeared below like
+  connect etc., then I reinserted USB, and when I clicked the button it
+  says port already open, which is impossible, I also clicked the button
+  twice and same."
 
 Lesson: AI can write fast, but the human behind it, with board, LED,
 motor and experience, is the one who sees when plausible is not true.
-There are not many projects documented this way, with AI mistakes and
-human corrections left visible.
+There are not many projects documented this way, with date, problem,
+solution with human help, AI mistakes and exact human words visible.
+
