@@ -1,153 +1,37 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
-<title>ESP8266 IRAM LED - only bytess</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP8266 IRAM LED Byte Lab - Didactic WebSerial Uploader, No IDE</title>
+<meta name="description" content="Minimal educational tutorial: one 6 KB HTML/JavaScript page uses WebSerial and the ESP8266 ROM bootloader (SYNC, MEM_BEGIN, MEM_DATA, MEM_END) to write 40 Xtensa assembly bytes into IRAM at 0x40100000 and set a GPIO register bit mask to turn an LED on Wemos D1 R1 on and off. No Arduino IDE, no compiler, no library, visible opcode bytes.">
+<meta name="keywords" content="ESP8266, Wemos D1 R1, WebSerial, IRAM, ROM bootloader, SYNC, MEM_BEGIN, MEM_DATA, MEM_END, Xtensa assembly, opcode, bit mask, GPIO register, LED tutorial, didactic uploader, no IDE, no compiler, JavaScript, HTML">
+<meta name="author" content="Costel Boboaca - CostyCNC">
+<link rel="canonical" href="https://costycnc.github.io/ESP8266-IRAM-LED-Byte-Lab/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="ESP8266 IRAM LED Byte Lab - Didactic WebSerial Uploader, No IDE">
+<meta property="og:description" content="Browser to IRAM to LED: write visible Xtensa bytes with WebSerial, understand bootloader, uploader and register bit mask on ESP8266.">
+<meta property="og:url" content="https://costycnc.github.io/ESP8266-IRAM-LED-Byte-Lab/">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "ESP8266 IRAM LED Byte Lab: didactic WebSerial uploader explained",
+  "author": {"@type": "Person", "name": "Costel Boboaca"},
+  "about": ["ESP8266", "Wemos D1 R1", "WebSerial", "IRAM", "ROM bootloader", "Xtensa assembly", "GPIO register bit mask"],
+  "teaches": "How SYNC, MEM_BEGIN, MEM_DATA and MEM_END write 40 machine bytes into ESP8266 IRAM and set a GPIO bit to turn an LED on, without IDE, compiler or library.",
+  "url": "https://costycnc.github.io/ESP8266-IRAM-LED-Byte-Lab/",
+  "codeRepository": "https://github.com/costycnc/ESP8266-IRAM-LED-Byte-Lab"
+}
+</script>
+</head>
 <body>
-<h1>ESP8266 LED D3 from IRAM - only bytess</h1>
-<p>Educational: no envelope helper functions, SYNC with reply read, then three envelopes written bytes by bytes.</p>
-<button id="vai">Send bytess into IRAM</button>
+<h1>ESP8266 LED D3 from IRAM - only bytes</h1>
+<p>Educational: no envelope helper functions, SYNC with reply read, then three envelopes written byte by byte.</p>
+<button id="vai">Send bytes into IRAM</button>
 <table border="1" id="tabella"></table>
 <pre id="log"></pre>
-
-<script>
-// ============================================================
-// JS EXPLAINED, ONLY BYTES
-// Chain: WebSerial -> reset bootloader -> MEM_BEGIN ->
-// MEM_DATA with 40 numbers -> MEM_END -> LED D3 on.
-// Each envelope: C0 start, header, data, C0 end.
-// ============================================================
-const log = t => { console.log(t); document.getElementById('log').textContent += t + '\n'; };
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-
-
-// OPCODE / ASM TABLE: change opcodes in the cells, then send.
-const righe = [
-  ['0x40100000','10 03 00 60','.word 0x60000310','GPIO_ENABLE_W1TS'],
-  ['0x40100004','04 03 00 60','.word 0x60000304','GPIO_OUT_W1TS sets only bit5'],
-  ['0x40100008','14 09 00 60','.word 0x60000914','WDT_FEED watchdog'],
-  ['0x4010000C','21 FD FF','l32r a2,[0x40100000]','entry: load ENABLE'],
-  ['0x4010000F','42 A0 20','movi a4,32','switch 5'],
-  ['0x40100012','49 02','s32i.n a4,a2,0','D3 output'],
-  ['0x40100014','21 FC FF','l32r a2,[0x40100004]','load GPIO_OUT_W1TS'],
-  ['0x40100017','49 02','s32i.n a4,a2,0','write 32: LED ON'],
-  ['0x40100019','62 A0 73','movi a6,0x73','watchdog key'],
-  ['0x4010001C','21 FB FF','loop: l32r a2,[0x40100008]','load WDT_FEED'],
-  ['0x4010001F','69 02','s32i.n a6,a2,0','watchdog I am alive'],
-  ['0x40100021','06 FD FF','j loop','repeat forever'],
-  ['0x40100024','00 00 00 00','.word 0','padding, do not remove'],
-];
-const tabella = document.getElementById('tabella');
-tabella.innerHTML = '<tr><th>Address</th><th>Opcode bytes</th><th>ASM</th><th>Explanation</th></tr>' +
-  righe.map((r,i) => `<tr><td>${r[0]}</td><td><input id="op${i}" value="${r[1]}" size="14"></td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
-
-// ON/OFF by hand in the table: row 0x40100004, 04=W1TS sets bit5, 08=W1TC clears bit5.
-
-// Read opcodes from the table and build pezzo, only numbers.
-function pezzoDaTabella() {
-  const bytes = [];
-  righe.forEach((r,i) => {
-    document.getElementById('op'+i).value.trim().split(/\s+/)
-      .forEach(h => bytes.push(parseInt(h, 16)));
-  });
-  console.log('pezzo from table:', bytes.length, 'bytes', bytes);
-  return new Uint8Array(bytes);
-}
-
-let port = null, writer = null, reader = null;
-
-document.getElementById('vai').onclick = async () => {
-
-  // 1. WEBSERIAL: browser asks for the COM port, pipe at 115200 bit/s.
-  if (!port) {
-    port = await navigator.serial.requestPort();
-    await port.open({ baudRate: 115200 });
-    writer = port.writable.getWriter();
-    reader = port.readable.getReader();
-    log('1. WebSerial open');
-  } else {
-    log('1. Reusing already open port');
-    console.log('DEBUG: reusing port, no requestPort');
-  }
-
-  // 2. RESET BOOTLOADER: DTR/RTS move GPIO0 and RESET.
-  // GPIO0 low while the board restarts = it listens on serial.
-  await port.setSignals({ dataTerminalReady: false, requestToSend: true });
-  await sleep(100);
-  await port.setSignals({ dataTerminalReady: true, requestToSend: false });
-  await sleep(50);
-  await port.setSignals({ dataTerminalReady: false, requestToSend: false });
-  await sleep(100);
-  log('2. Reset bootloader done');
-  console.log('DEBUG: now sending SYNC');
-
-  // 2b. SYNC with chip: question and reply read.
-  // Envelope command 0x08, data 07 07 12 20 + 32 times 55.
-  const syncDati = new Uint8Array(36).fill(0x55);
-  syncDati.set([0x07, 0x07, 0x12, 0x20]);
-  console.log('DEBUG: writing SYNC envelope');
-  await writer.write(new Uint8Array([
-    0xC0, 0x00, 0x08, 0x24, 0x00, 0x00, 0x00, 0x00, 0x00,
-    ...syncDati, 0xC0
-  ]));
-  // Read reply until C0 ... C0 arrives with 01 08 inside.
-  let risposta = [];
-  const inizio = Date.now();
-  while (Date.now() - inizio < 3000) {
-    const letto = await Promise.race([
-      reader.read(),
-      sleep(500).then(() => null)
-    ]);
-    if (!letto) { console.log('SYNC: nessun bytes da chip, aspetto...'); continue; }
-    const { value } = letto;
-    console.log('SYNC bytes arrivati:', value);
-    if (value) risposta.push(...value);
-    if (risposta.includes(0x01) && risposta.filter(b => b === 0xC0).length >= 2) break;
-  }
-  log('2b. SYNC chip reply: ' + risposta.map(b => b.toString(16).padStart(2,'0').toUpperCase()).join(' '));
-
-  // 3. MEM_BEGIN, solo bytes: prepara IRAM, arrivano 40 bytes.
-  await writer.write(new Uint8Array([
-    0xC0,                    // envelope start
-    0x00,                    // request from PC
-    0x05,                    // command MEM_BEGIN
-    0x10, 0x00,              // data length: 16 bytess
-    0x00, 0x00, 0x00, 0x00,  // checksum: 0
-    0x28, 0x00, 0x00, 0x00,  // total code: 40 bytess
-    0x01, 0x00, 0x00, 0x00,  // blocks: 1
-    0x28, 0x00, 0x00, 0x00,  // block size: 40
-    0x00, 0x00, 0x10, 0x40,  // IRAM address 0x40100000
-    0xC0                     // envelope end
-  ]));
-  await sleep(100);
-  log('3. MEM_BEGIN sent');
-
-  // 4. MEM_DATA: pezzo read from opcode table, checksum computed.
-  const pezzo = pezzoDaTabella();
-  let checksum = 0xEF;
-  for (const b of pezzo) checksum ^= b;
-  console.log('pezzo checksum:', checksum.toString(16).toUpperCase());
-  await writer.write(new Uint8Array([
-    0xC0, 0x00, 0x07, 0x38, 0x00, checksum, 0x00, 0x00, 0x00,
-    0x28,0x00,0x00,0x00, 0x00,0x00,0x00,0x00,
-    0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00,
-    ...pezzo, 0xC0
-  ]));
-  await sleep(100);
-  log('4. MEM_DATA sent from table');
-
-  // 5. MEM_END, solo bytes: esegui da entry 0x4010000C.
-  await writer.write(new Uint8Array([
-    0xC0,                    // envelope start
-    0x00,                    // request from PC
-    0x06,                    // command MEM_END
-    0x08, 0x00,              // data length: 8 bytess
-    0x00, 0x00, 0x00, 0x00,  // checksum: 0
-    0x00, 0x00, 0x00, 0x00,  // 0 = execute now
-    0x0C, 0x00, 0x10, 0x40,  // entry 0x4010000C
-    0xC0                     // envelope end
-  ]));
-  log('5. MEM_END sent. If LED D3 is on, it worked.');
-};
-</script>
+<script src="uploader.js"></script>
 </body>
 </html>
