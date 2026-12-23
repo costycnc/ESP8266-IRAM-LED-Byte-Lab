@@ -208,3 +208,21 @@ That turns a NEMA motor through an A4988 driver.
 ## License
 
 MIT. Use it, teach with it, change the numbers.
+
+## Chronology of changes
+
+- 2026-12-21: ESP-WebFlasher shown; GPIO2+GPIO14 table corrected byte by byte, [UNTESTED].
+- 2026-12-21: D3/GPIO5 blink corrected, `movi a4,32` = `42 A0 20`, tested on Wemos.
+- 2026-12-21: Arduino blink `.bin` for GPIO5 built and confirmed working.
+- 2026-12-21: WeMos D1 pin names clarified: D3=GPIO5, D4=GPIO4, D2=GPIO16, D8=GPIO15.
+- 2026-12-21: D2/GPIO16 and D8/GPIO15 tables prepared, [UNTESTED].
+- 2026-12-22: NEMA motor video; LED blink signal becomes STEP, motor turns.
+- 2026-12-23: flash `.bin` writing compared with IRAM: FLASH_BEGIN/DATA/END vs MEM_BEGIN/DATA/END.
+- 2026-12-23: didactic HTML with only visible bytes; `pezzo` variable with only numbers.
+- 2026-12-23: direct GPIO_OUT lit the onboard LED; changed to GPIO_OUT_W1TS `0x60000304`.
+- 2026-12-23: editable opcode table, checksum recomputed, serial port reused, no LED OFF button.
+- 2026-12-23: SYNC with reply read restored; LED D3, D4 and both tested with masks 20/10/30.
+- 2026-12-23: English README and page; GitHub repo ESP8266-IRAM-LED-Byte-Lab published by Costel.
+- 2026-12-23: English LED video piece by piece, final cut, SRT, YouTube texts, vertical thumbnail.
+- 2026-12-23 evening: separate `uploader.js`, SEO/AI header, complete tutorial under index, 10-line autoscroll log div, “Port already open” message, boot-byte filter before SYNC reply `C0 01 08`.
+
