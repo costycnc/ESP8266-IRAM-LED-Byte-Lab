@@ -209,20 +209,67 @@ That turns a NEMA motor through an A4988 driver.
 
 MIT. Use it, teach with it, change the numbers.
 
-## Chronology of changes
+## Chronology: human experience behind the AI
 
-- 2026-12-21: ESP-WebFlasher shown; GPIO2+GPIO14 table corrected byte by byte, [UNTESTED].
-- 2026-12-21: D3/GPIO5 blink corrected, `movi a4,32` = `42 A0 20`, tested on Wemos.
-- 2026-12-21: Arduino blink `.bin` for GPIO5 built and confirmed working.
-- 2026-12-21: WeMos D1 pin names clarified: D3=GPIO5, D4=GPIO4, D2=GPIO16, D8=GPIO15.
-- 2026-12-21: D2/GPIO16 and D8/GPIO15 tables prepared, [UNTESTED].
-- 2026-12-22: NEMA motor video; LED blink signal becomes STEP, motor turns.
-- 2026-12-23: flash `.bin` writing compared with IRAM: FLASH_BEGIN/DATA/END vs MEM_BEGIN/DATA/END.
-- 2026-12-23: didactic HTML with only visible bytes; `pezzo` variable with only numbers.
-- 2026-12-23: direct GPIO_OUT lit the onboard LED; changed to GPIO_OUT_W1TS `0x60000304`.
-- 2026-12-23: editable opcode table, checksum recomputed, serial port reused, no LED OFF button.
-- 2026-12-23: SYNC with reply read restored; LED D3, D4 and both tested with masks 20/10/30.
-- 2026-12-23: English README and page; GitHub repo ESP8266-IRAM-LED-Byte-Lab published by Costel.
-- 2026-12-23: English LED video piece by piece, final cut, SRT, YouTube texts, vertical thumbnail.
-- 2026-12-23 evening: separate `uploader.js`, SEO/AI header, complete tutorial under index, 10-line autoscroll log div, “Port already open” message, boot-byte filter before SYNC reply `C0 01 08`.
+This project was not made by AI alone. Again and again, the AI produced
+plausible code or explanations, and the human with the real board in his
+hands saw the problem, tested it, and pushed the work forward.
 
+- 2026-12-21: I show ESP-WebFlasher, his browser LAB that loads
+  machine bytes into IRAM. The AI first treats it like a normal flasher;
+  I explain the educational point: browser -> visible bytes ->
+  IRAM -> register -> pin, the missing naked practice.
+
+- 2026-12-21: AI checks GPIO2+GPIO14 and D3 tables. Some bytes look
+  right in words but do not encode the described Xtensa instructions.
+  I insist: it works on my board. Together we separate "LED lit"
+  from "byte label correct": `movi a4,32` is `42 A0 20`, not `42 20 00`.
+
+- 2026-12-21: AI confuses WeMos pin names, D2/GPIO4. My real
+  board is WeMos D1 Uno form: D3=GPIO5, D4=GPIO4, D2=GPIO16, D8=GPIO15.
+  Human hardware knowledge corrects AI board assumption.
+
+- 2026-12-21: D8/GPIO15 and A4988 ENABLE. AI gives wrong IOMUX and
+  wrong W1TC address, then corrects them: IOMUX `0x60000810 = 0x30`,
+  W1TS `0x60000304`, W1TC `0x60000308`. My observation that D8 is
+  driven high strongly, not weak pull-up, keeps the diagnosis honest.
+
+- 2026-12-22: NEMA motor video. AI montage voice drifts and skips
+  actions. I reject it: sound shifted even where it was good.
+  New human method: film piece by piece together, approve each piece,
+  familiar image before technical word, registers as electrician panel.
+
+- 2026-12-23: HTML only bytes. I want `pezzo` with only numbers,
+  no helper hiding bytes. AI removes helpers, SYNC, reply reading.
+  Then real test: onboard LED lights, external D3 does not. Human test
+  reveals direct GPIO_OUT clears other bits; fix is GPIO_OUT_W1TS.
+
+- 2026-12-23: Editable opcode table. I refuse LED OFF button and
+  close-port button: he wants to change the number himself and reuse
+  the open port. AI learns: less automation, more visible mechanism.
+
+- 2026-12-23: SYNC restored with reply read. I test masks live:
+  `42 A0 20` D3, `42 A0 10` D4, `42 A0 30` both LEDs. Mask addition is
+  proved on real LEDs, not only explained.
+
+- 2026-12-23: GitHub repo and English README published by me.
+  Reddit calls it slop. Human answer is not philosophy: visible bytes,
+  real board, real LED, video proof, ask for one wrong byte.
+
+- 2026-12-23 evening: JS separated, SEO/AI header, complete tutorial
+  under index. AI makes static ASM table; page stops loading well.
+  I report immediately: you ruined it, it does not write below.
+  Table returns to JS-created, tutorial table below stays readable by AI.
+
+- 2026-12-23 evening: Log div under ASM table, 10 lines, autoscroll.
+  I find a small bug: no announcement when port already open.
+  Fix: log "Port already open - reusing it".
+
+- 2026-12-23 evening: SYNC reply shows garbage bytes. I ask where
+  they come from. Explanation: boot log bytes at wrong baud before real
+  reply. Fix: ignore bytes before `C0 01 08`, cut at final `C0`.
+
+Lesson: AI can write fast, but the human behind it, with board, LED,
+motor and experience, is the one who sees when plausible is not true.
+There are not many projects documented this way, with AI mistakes and
+human corrections left visible.
