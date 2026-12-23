@@ -73,7 +73,7 @@ document.getElementById('vai').onclick = async () => {
   await port.setSignals({ dataTerminalReady: false, requestToSend: false });
   await sleep(100);
   log('2. Reset bootloader done');
-  console.log('DEBUG: now sending SYNC');
+  await sleep(300); // let boot-log bytes pass before SYNC
 
   // 2b. SYNC with chip: question and reply read.
   // Envelope command 0x08, data 07 07 12 20 + 32 times 55.
