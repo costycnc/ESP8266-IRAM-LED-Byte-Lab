@@ -242,20 +242,7 @@ saw the problem, tested it, and pushed the work forward.
   light not weak, keeps diagnosis honest; correct IOMUX `0x60000810 =
   0x30`, W1TS `0x60000304`, W1TC `0x60000308`.
 
-- 2026-12-22, NEMA video montage.
-  Problem: AI voice drifts, skips actions, sound shifted.
-  Solved with my help: I reject montage, new method film piece by piece
-  together, approve each piece before continuing.
-  My exact words in English: "no, the sound is shifted also from parts
-  that were good, better make me a script and tomorrow I make another
-  video."
 
-- 2026-12-22, teaching words.
-  Problem: technical words first create anxiety for beginners.
-  Solved with my help: familiar image first, registers as electrician
-  panel with switches, technical word after.
-  My exact words in English: "technical words like registers create
-  anxiety if you have never heard them."
 
 - 2026-12-23, only numbers.
   Problem: helper functions hide bytes, mechanism not visible.
@@ -285,7 +272,7 @@ saw the problem, tested it, and pushed the work forward.
 
 - 2026-12-23, GitHub and Reddit slop.
   Problem: repo called slop, AI-looking.
-  Solved with my help: visible bytes, real board, real LED, video
+  Solved with my help: visible bytes, real board, real LED,
   proof, chronology with AI mistakes and human corrections.
 
 - 2026-12-23 evening, separate JS and tutorial.
@@ -335,7 +322,8 @@ saw the problem, tested it, and pushed the work forward.
   twice and same."
 
 Lesson: AI can write fast, but the human behind it, with board, LED,
-motor and experience, is the one who sees when plausible is not true.
+experience, is the one who sees when plausible is not true.
 There are not many projects documented this way, with date, problem,
 solution with human help, AI mistakes and exact human words visible.
+
 
