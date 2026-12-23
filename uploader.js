@@ -43,7 +43,13 @@ function pezzoDaTabella() {
 
 let port = null, writer = null, reader = null;
 
+function resetPort(msg) {
+  port = null; writer = null; reader = null;
+  log(msg || 'Port closed/disconnected - click again to choose port');
+}
+
 document.getElementById('vai').onclick = async () => {
+ try {
 
   // 1. WEBSERIAL: browser asks for the COM port, pipe at 115200 bit/s.
   if (!port) {
@@ -51,6 +57,7 @@ document.getElementById('vai').onclick = async () => {
     await port.open({ baudRate: 115200 });
     writer = port.writable.getWriter();
     reader = port.readable.getReader();
+    port.addEventListener('disconnect', () => resetPort('USB disconnected - port forgotten, click to choose again'));
     log('1. WebSerial open');
   } else {
     log('1. Port already open - reusing it');
@@ -141,4 +148,8 @@ document.getElementById('vai').onclick = async () => {
     0xC0                     // envelope end
   ]));
   log('5. MEM_END sent. If LED D3 is on, it worked.');
+} catch (e) {
+  console.error(e);
+  resetPort('Error: ' + e.message + ' - port forgotten, click to choose again');
+ }
 };
