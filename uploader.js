@@ -53,7 +53,7 @@ document.getElementById('vai').onclick = async () => {
     reader = port.readable.getReader();
     log('1. WebSerial open');
   } else {
-    log('1. Reusing already open port');
+    log('1. Port already open - reusing it');
     console.log('DEBUG: reusing port, no requestPort');
   }
 
