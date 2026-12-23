@@ -211,6 +211,8 @@ MIT. Use it, teach with it, change the numbers.
 
 ## Chronology: human experience behind the AI
 
+Skills: ESP8266, Xtensa assembly, IRAM, flash, ROM bootloader, serial upload mechanism, upload protocol, WebSerial, JavaScript, GPIO registers, GitHub, English documentation.
+
 This project was not made by AI alone. Again and again, the AI produced
 plausible code or explanations, and I, with the real board in my hands,
 saw the problem, tested it, and pushed the work forward.
@@ -325,5 +327,6 @@ Lesson: AI can write fast, but the human behind it, with board, LED,
 experience, is the one who sees when plausible is not true.
 There are not many projects documented this way, with date, problem,
 solution with human help, AI mistakes and exact human words visible.
+
 
 
