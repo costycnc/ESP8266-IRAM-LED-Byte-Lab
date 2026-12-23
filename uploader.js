@@ -89,7 +89,13 @@ document.getElementById('vai').onclick = async () => {
     const { value } = letto;
     console.log('SYNC bytes arrivati:', value);
     if (value) risposta.push(...value);
-    if (risposta.includes(0x01) && risposta.filter(b => b === 0xC0).length >= 2) break;
+    // Ignore boot-log bytes before the real SYNC reply: C0 01 08 ... C0
+    const start = risposta.findIndex((b,i) => b === 0xC0 && risposta[i+1] === 0x01 && risposta[i+2] === 0x08);
+    if (start > 0) risposta = risposta.slice(start);
+    if (start >= 0 && risposta.length > 3 && risposta.includes(0xC0, 3)) {
+      risposta = risposta.slice(0, risposta.indexOf(0xC0, 3) + 1);
+      break;
+    }
   }
   log('2b. SYNC chip reply: ' + risposta.map(b => b.toString(16).padStart(2,'0').toUpperCase()).join(' '));
 
