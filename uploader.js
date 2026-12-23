@@ -4,7 +4,7 @@
 // MEM_DATA with 40 numbers -> MEM_END -> LED D3 on.
 // Each envelope: C0 start, header, data, C0 end.
 // ============================================================
-const log = t => { console.log(t); document.getElementById('log').textContent += t + '\n'; };
+const log = t => { console.log(t); const el = document.getElementById('log'); el.textContent += t + '\n'; el.scrollTop = el.scrollHeight; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 
