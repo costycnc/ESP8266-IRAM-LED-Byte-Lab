@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ESP8266 IRAM LED Byte Lab - Didactic WebSerial Uploader, No IDE</title>
-<meta name="description" content="Minimal educational tutorial: one 6 KB HTML/JavaScript page uses WebSerial and the ESP8266 ROM bootloader (SYNC, MEM_BEGIN, MEM_DATA, MEM_END) to write 40 Xtensa assembly bytes into IRAM at 0x40100000 and set a GPIO register bit mask to turn an LED on Wemos D1 R1 on and off. No Arduino IDE, no compiler, no library, visible opcode bytes.">
+<meta name="description" content="Minimal educational tutorial: a small HTML page plus visible uploader.js uses WebSerial and the ESP8266 ROM bootloader (SYNC, MEM_BEGIN, MEM_DATA, MEM_END) to write 40 Xtensa assembly bytes into IRAM at 0x40100000 and set a GPIO register bit mask to turn an LED on Wemos D1 R1 on and off. No Arduino IDE, no compiler, no library, visible opcode bytes.">
 <meta name="keywords" content="ESP8266, Wemos D1 R1, WebSerial, IRAM, ROM bootloader, SYNC, MEM_BEGIN, MEM_DATA, MEM_END, Xtensa assembly, opcode, bit mask, GPIO register, LED tutorial, didactic uploader, no IDE, no compiler, JavaScript, HTML">
 <meta name="author" content="Costel Boboaca - CostyCNC">
 <link rel="canonical" href="https://costycnc.github.io/ESP8266-IRAM-LED-Byte-Lab/">
@@ -30,8 +30,40 @@
 <h1>ESP8266 LED D3 from IRAM - only bytes</h1>
 <p>Educational: no envelope helper functions, SYNC with reply read, then three envelopes written byte by byte.</p>
 <button id="vai">Send bytes into IRAM</button>
-<table border="1" id="tabella"></table>
+<table border="1" id="tabella">
+<tr><th>Address</th><th>Opcode bytes</th><th>ASM</th><th>Explanation</th></tr>
+<tr><td>0x40100000</td><td><input id="op0" value="10 03 00 60" size="14"></td><td>.word 0x60000310</td><td>GPIO_ENABLE_W1TS</td></tr>
+<tr><td>0x40100004</td><td><input id="op1" value="04 03 00 60" size="14"></td><td>.word 0x60000304</td><td>GPIO_OUT_W1TS sets only bit5</td></tr>
+<tr><td>0x40100008</td><td><input id="op2" value="14 09 00 60" size="14"></td><td>.word 0x60000914</td><td>WDT_FEED watchdog</td></tr>
+<tr><td>0x4010000C</td><td><input id="op3" value="21 FD FF" size="14"></td><td>l32r a2,[0x40100000]</td><td>entry: load ENABLE</td></tr>
+<tr><td>0x4010000F</td><td><input id="op4" value="42 A0 20" size="14"></td><td>movi a4,32</td><td>switch 5</td></tr>
+<tr><td>0x40100012</td><td><input id="op5" value="49 02" size="14"></td><td>s32i.n a4,a2,0</td><td>D3 output</td></tr>
+<tr><td>0x40100014</td><td><input id="op6" value="21 FC FF" size="14"></td><td>l32r a2,[0x40100004]</td><td>load GPIO_OUT_W1TS</td></tr>
+<tr><td>0x40100017</td><td><input id="op7" value="49 02" size="14"></td><td>s32i.n a4,a2,0</td><td>write 32: LED ON</td></tr>
+<tr><td>0x40100019</td><td><input id="op8" value="62 A0 73" size="14"></td><td>movi a6,0x73</td><td>watchdog key</td></tr>
+<tr><td>0x4010001C</td><td><input id="op9" value="21 FB FF" size="14"></td><td>loop: l32r a2,[0x40100008]</td><td>load WDT_FEED</td></tr>
+<tr><td>0x4010001F</td><td><input id="op10" value="69 02" size="14"></td><td>s32i.n a6,a2,0</td><td>watchdog I am alive</td></tr>
+<tr><td>0x40100021</td><td><input id="op11" value="06 FD FF" size="14"></td><td>j loop</td><td>repeat forever</td></tr>
+<tr><td>0x40100024</td><td><input id="op12" value="00 00 00 00" size="14"></td><td>.word 0</td><td>padding, do not remove</td></tr>
+</table>
 <pre id="log"></pre>
+<hr>
+<section>
+<h2>Complete minimal tutorial: browser to IRAM to LED</h2>
+<p>This page is a complete educational chain, reduced to the essential mechanism. It is not an industrial flashing tool and it does not write flash memory.</p>
+<ol>
+<li><strong>Board:</strong> Wemos D1 R1 with ESP8266. LED on D3/GPIO5, second LED on D4/GPIO4.</li>
+<li><strong>WebSerial:</strong> JavaScript opens the serial port at 115200 baud from Chrome or Edge.</li>
+<li><strong>Reset into ROM bootloader:</strong> DTR/RTS move GPIO0 and RESET, so the chip listens on serial.</li>
+<li><strong>SYNC:</strong> command 0x08 asks the chip if the bootloader is ready, and the reply is read.</li>
+<li><strong>MEM_BEGIN:</strong> command 0x05 prepares IRAM at 0x40100000 for 40 bytes.</li>
+<li><strong>MEM_DATA:</strong> command 0x07 writes the 40 visible Xtensa opcode bytes from the table, with checksum.</li>
+<li><strong>MEM_END:</strong> command 0x06 jumps to entry point 0x4010000C and executes the bytes.</li>
+<li><strong>Register bit mask:</strong> movi a4,32 sets bit 5 for D3/GPIO5. Mask 0x10 sets bit 4 for D4/GPIO4. Mask 0x30 sets both bits. Mask 0x00 sets no bit.</li>
+<li><strong>Result:</strong> GPIO_ENABLE_W1TS makes the pin an output, GPIO_OUT_W1TS sets only the chosen bit, the watchdog is fed, and the LED turns on.</li>
+</ol>
+<p>No Arduino IDE, no compiler, no library. Setting a bit in a register at least once in your life lets you understand mechanisms you never forget.</p>
+</section>
 <script src="uploader.js"></script>
 </body>
 </html>
