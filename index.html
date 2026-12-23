@@ -34,20 +34,178 @@
 <div id="log" style="height:10em;overflow-y:auto;white-space:pre-wrap;border:1px solid #888;padding:4px;font-family:monospace"></div>
 <hr>
 <section>
-<h2>Complete minimal tutorial: browser to IRAM to LED</h2>
-<p>This page is a complete educational chain, reduced to the essential mechanism. It is not an industrial flashing tool and it does not write flash memory.</p>
-<ol>
-<li><strong>Board:</strong> Wemos D1 R1 with ESP8266. LED on D3/GPIO5, second LED on D4/GPIO4.</li>
-<li><strong>WebSerial:</strong> JavaScript opens the serial port at 115200 baud from Chrome or Edge.</li>
-<li><strong>Reset into ROM bootloader:</strong> DTR/RTS move GPIO0 and RESET, so the chip listens on serial.</li>
-<li><strong>SYNC:</strong> command 0x08 asks the chip if the bootloader is ready, and the reply is read.</li>
-<li><strong>MEM_BEGIN:</strong> command 0x05 prepares IRAM at 0x40100000 for 40 bytes.</li>
-<li><strong>MEM_DATA:</strong> command 0x07 writes the 40 visible Xtensa opcode bytes from the table, with checksum.</li>
-<li><strong>MEM_END:</strong> command 0x06 jumps to entry point 0x4010000C and executes the bytes.</li>
-<li><strong>Register bit mask:</strong> movi a4,32 sets bit 5 for D3/GPIO5. Mask 0x10 sets bit 4 for D4/GPIO4. Mask 0x30 sets both bits. Mask 0x00 sets no bit.</li>
-<li><strong>Result:</strong> GPIO_ENABLE_W1TS makes the pin an output, GPIO_OUT_W1TS sets only the chosen bit, the watchdog is fed, and the LED turns on.</li>
-</ol>
-<p>No Arduino IDE, no compiler, no library. Setting a bit in a register at least once in your life lets you understand mechanisms you never forget.</p>
+<h2>ESP8266 IRAM LED Byte Lab</h2>
+<p><a href="https://www.youtube.com/shorts/0Hh-CQPV2CI"><img alt="Watch the demo on YouTube" src="https://img.youtube.com/vi/0Hh-CQPV2CI/hqdefault.jpg"></a></p>
+<p><strong>Turn on an LED with no libraries, no C, no compiler, no IDE. Only a browser and numbers.</strong></p>
+<p>One small HTML page plus visible uploader.js sends raw Xtensa machine bytes from the browser,</p>
+<p>through WebSerial, into the ESP8266 IRAM, and executes them there.</p>
+<p>Flash is never touched: at restart the code disappears and the board runs</p>
+<p>whatever was in flash before.</p>
+<p>Change one number in the opcode table and a different pin lights up.</p>
+<p>Add two masks together and two LEDs light up. That is the whole lesson.</p>
+<h3>The chain</h3>
+<pre>browser -&gt; WebSerial -&gt; reset into ROM bootloader -&gt; SYNC
+        -&gt; MEM_BEGIN -&gt; MEM_DATA (40 numbers) -&gt; MEM_END
+        -&gt; bytes in IRAM -&gt; register -&gt; pin -&gt; LED</pre>
+<h3>Hardware</h3>
+<ul>
+<li>Wemos D1 (Uno form) or any ESP8266 board with USB serial</li>
+<li>LED, long leg to <strong>D3 (GPIO5)</strong>, short leg to <strong>GND</strong></li>
+<li>Optional second LED on <strong>D4 (GPIO4)</strong> for the mask experiments</li>
+<li>Chrome or Edge (WebSerial), page opened from <code>file://</code> or <code>https://</code></li>
+</ul>
+<h3>How to run</h3>
+<ul>
+<li>Open <code>index.html</code> in Chrome/Edge.</li>
+<li>Click <strong>Send bytes into IRAM</strong>.</li>
+<li>Choose the USB serial port (for example <code>USB Serial COM5</code>).</li>
+<li>The external LED on D3 turns on.</li>
+<li>The port stays open and is reused: edit an opcode in the table,</li>
+</ul>
+<p>   click again, see the result immediately.</p>
+<h3>The three envelopes</h3>
+<p>Bytes travel in SLIP envelopes: <code>C0</code> start, <code>C0</code> end, 2 bytes total.</p>
+<p>Inside: direction (<code>00</code> request), command, data length, checksum, data.</p>
+<p>A <code>C0</code> inside data is written <code>DB DC</code>; a <code>DB</code> inside data is <code>DB DD</code>,</p>
+<p>so the bootloader never confuses data with the end of the envelope.</p>
+<h4>1. MEM_BEGIN (0x05) — prepare IRAM, no code yet</h4>
+<pre>C0                    envelope start
+00                    request from PC
+05                    command MEM_BEGIN
+10 00                 data length: 16 bytes
+00 00 00 00           checksum: 0
+28 00 00 00           total code coming: 40 bytes
+01 00 00 00           blocks coming: 1
+28 00 00 00           block size: 40
+00 00 10 40           IRAM address 0x40100000 (low byte first)
+C0                    envelope end</pre>
+<h4>2. MEM_DATA (0x07) — here are the numbers</h4>
+<p>Header: length 40, block number 0, zero, zero.</p>
+<p>Then the 40 bytes below, with a checksum: start from <code>0xEF</code>,</p>
+<p>XOR every byte. The bootloader recomputes it; if it differs,</p>
+<p>the envelope was damaged.</p>
+<h4>3. MEM_END (0x06) — execute</h4>
+<pre>await writer.write(new Uint8Array([
+  0xC0,                    // envelope start
+  0x00,                    // request from PC
+  0x06,                    // command MEM_END
+  0x08, 0x00,              // data length: 8 bytes
+  0x00, 0x00, 0x00, 0x00,  // checksum: 0
+  0x00, 0x00, 0x00, 0x00,  // 0 = execute now
+  0x0C, 0x00, 0x10, 0x40,  // entry point 0x4010000C
+  0xC0                     // envelope end
+]));</pre>
+<p>Before the envelopes: reset into the ROM bootloader.</p>
+<p>DTR/RTS move GPIO0 and RESET through two transistors on the Wemos,</p>
+<p>like holding FLASH while pressing RESET. Then a SYNC envelope</p>
+<p>(command <code>0x08</code>, data <code>07 07 12 20</code> + 32 times <code>55</code>) asks</p>
+<p>&quot;bootloader, are you there?&quot; and the chip answers.</p>
+<h3>The 40 numbers: opcode table</h3>
+<table border="1">
+<tr><th>Address</th><th>Opcode bytes</th><th>Assembly</th><th>Meaning</th></tr>
+<tr><td>0x40100000</td><td><code>10 03 00 60</code></td><td><code>.word 0x60000310</code></td><td>GPIO_ENABLE_W1TS register address</td></tr>
+<tr><td>0x40100004</td><td><code>04 03 00 60</code></td><td><code>.word 0x60000304</code></td><td>GPIO_OUT_W1TS register address</td></tr>
+<tr><td>0x40100008</td><td><code>14 09 00 60</code></td><td><code>.word 0x60000914</code></td><td>WDT_FEED watchdog register address</td></tr>
+<tr><td>0x4010000C</td><td><code>21 FD FF</code></td><td><code>l32r a2, [0x40100000]</code></td><td>entry: load ENABLE address</td></tr>
+<tr><td>0x4010000F</td><td><code>42 A0 20</code></td><td><code>movi a4, 32</code></td><td>mask 32 = switch 5</td></tr>
+<tr><td>0x40100012</td><td><code>49 02</code></td><td><code>s32i.n a4, a2, 0</code></td><td>D3 becomes an output</td></tr>
+<tr><td>0x40100014</td><td><code>21 FC FF</code></td><td><code>l32r a2, [0x40100004]</code></td><td>load GPIO_OUT_W1TS address</td></tr>
+<tr><td>0x40100017</td><td><code>49 02</code></td><td><code>s32i.n a4, a2, 0</code></td><td>write 32: current to D3, LED ON</td></tr>
+<tr><td>0x40100019</td><td><code>62 A0 73</code></td><td><code>movi a6, 0x73</code></td><td>watchdog magic key</td></tr>
+<tr><td>0x4010001C</td><td><code>21 FB FF</code></td><td><code>loop: l32r a2, [0x40100008]</code></td><td>load WDT_FEED address</td></tr>
+<tr><td>0x4010001F</td><td><code>69 02</code></td><td><code>s32i.n a6, a2, 0</code></td><td>feed watchdog: I am alive</td></tr>
+<tr><td>0x40100021</td><td><code>06 FD FF</code></td><td><code>j loop</code></td><td>repeat forever</td></tr>
+<tr><td>0x40100024</td><td><code>00 00 00 00</code></td><td><code>.word 0</code></td><td>padding, do not remove</td></tr>
+</table>
+<p>First 12 bytes are register addresses stored at the start of the code,</p>
+<p>because a 32-bit address does not fit in a short instruction.</p>
+<p><code>l32r</code> loads an address from IRAM into a temporary register (<code>a2</code>).</p>
+<p><code>movi</code> puts a small number into a temporary register (<code>a4</code>).</p>
+<p><code>s32i.n</code> writes that number into the register drawer <code>a2</code> points to.</p>
+<p>Think of the MCU as an electrician&#x27;s panel: many drawers, each drawer</p>
+<p>has 32 switches and answers for one function (GPIO, watchdog, timer...).</p>
+<p>Those drawers are called registers. Closing switch 5 in the ENABLE</p>
+<p>drawer makes D3 an output. Closing switch 5 in the OUT drawer gives</p>
+<p>current to D3.</p>
+<h3>Masks: one number, one switch</h3>
+<pre>GPIO0  bit 0   mask 1     0x01
+GPIO1  bit 1   mask 2     0x02
+GPIO2  bit 2   mask 4     0x04
+GPIO3  bit 3   mask 8     0x08
+GPIO4  bit 4   mask 16    0x10    D4
+GPIO5  bit 5   mask 32    0x20    D3
+GPIO12 bit 12  mask 4096  0x1000  D6
+GPIO13 bit 13  mask 8192  0x2000  D7
+GPIO14 bit 14  mask 16384 0x4000  D5</pre>
+<p>Each switch is worth double the previous one. Registers are 32 bits</p>
+<p>because that is the processor drawer size, but ESP8266 has only</p>
+<p>16 normal GPIO pins (GPIO0–GPIO15); bits 16–31 are empty.</p>
+<p>GPIO16 is a special RTC pin with its own registers.</p>
+<p>Useful pins without trouble: GPIO4, GPIO5, GPIO12, GPIO13, GPIO14.</p>
+<p>GPIO6–GPIO11 belong to the internal flash, do not touch them.</p>
+<p>GPIO1/GPIO3 are USB serial. GPIO0, GPIO2, GPIO15 decide boot at reset.</p>
+<h4>Experiments in the table</h4>
+<ul>
+<li><code>42 A0 20</code> -&gt; <code>42 A0 10</code>: mask 32 -&gt; 16, switch 5 -&gt; 4,</li>
+</ul>
+<p>  LED moves from D3 to D4.</p>
+<ul>
+<li><code>42 A0 30</code>: mask 48 = 32 + 16, switches 5 and 4 together,</li>
+</ul>
+<p>  <strong>both LEDs on</strong>. Masks add.</p>
+<ul>
+<li>Row <code>0x40100004</code>: <code>04 03 00 60</code> (W1TS, set bit, LED ON) -&gt;</li>
+</ul>
+<p>  <code>08 03 00 60</code> (W1TC, clear bit, LED OFF).</p>
+<p>  W1TS/W1TC change only the bits you write; other pins stay untouched.</p>
+<p>  Writing directly to GPIO_OUT (<code>0x60000300</code>) rewrites every pin at</p>
+<p>  once: writing 32 clears GPIO2, and the onboard LED (active low)</p>
+<p>  turns on. That surprise is part of the lesson.</p>
+<ul>
+<li>Masks above 2047 do not fit in <code>movi</code>: store the number as a</li>
+</ul>
+<p>  <code>.word</code> at the start of the code and load it with <code>l32r</code>,</p>
+<p>  like the register addresses.</p>
+<h3>JavaScript, explained</h3>
+<p>The whole program is index.html plus uploader.js, no libraries.</p>
+<p>The variable with the code is only numbers:</p>
+<pre>const pezzo = new Uint8Array([
+  0x10,0x03,0x00,0x60,  // .word 0x60000310 GPIO_ENABLE_W1TS
+  0x04,0x03,0x00,0x60,  // .word 0x60000304 GPIO_OUT_W1TS
+  0x14,0x09,0x00,0x60,  // .word 0x60000914 WDT_FEED
+  0x21,0xFD,0xFF,       // entry: l32r a2,[0x40100000]
+  0x42,0xA0,0x20,       // movi a4,32 switch 5
+  0x49,0x02,            // s32i.n a4,a2,0 D3 output
+  0x21,0xFC,0xFF,       // l32r a2,[0x40100004]
+  0x49,0x02,            // s32i.n a4,a2,0 current to D3
+  0x62,0xA0,0x73,       // movi a6,0x73
+  0x21,0xFB,0xFF,       // loop: l32r a2,[0x40100008]
+  0x69,0x02,            // s32i.n a6,a2,0 watchdog alive
+  0x06,0xFD,0xFF,       // j loop
+  0x00,0x00,0x00,0x00   // padding to 40 bytes
+]);</pre>
+<p>In the page, the opcode table is editable: JavaScript reads the</p>
+<p>hex bytes from the table cells, recomputes the checksum, and builds</p>
+<p>the MEM_DATA envelope. The other envelopes are written byte by byte</p>
+<p>in the code, with comments, so nothing is hidden inside a helper.</p>
+<p>IRAM is simpler than flash: MEM_BEGIN prepares, MEM_DATA sends,</p>
+<p>MEM_END executes. If you make a mistake, restart and it is gone.</p>
+<p>Writing flash needs erase, block checksums and a valid image header,</p>
+<p>and a mistake can leave the board unable to boot until rewritten.</p>
+<p>For learning, IRAM is the perfect shortcut: few bytes, immediate</p>
+<p>effect, zero permanent risk. It is a simple shortcut used only to</p>
+<p>simplify, for educational purposes.</p>
+<h3>Why</h3>
+<p>The internet is full of minimalist philosophy and very little naked</p>
+<p>practice: browser -&gt; visible bytes -&gt; IRAM -&gt; register -&gt; pin -&gt; LED.</p>
+<p>You never really know how a microcontroller works deep inside if you</p>
+<p>have never written a bit in a register or set a pin high with your</p>
+<p>own hands. This lab is that missing piece, small enough to read</p>
+<p>in one sitting and real enough to light a real LED.</p>
+<p>Next step: the same switch, toggling in rhythm, is a STEP signal.</p>
+<p>That turns a NEMA motor through an A4988 driver.</p>
+<h3>License</h3>
+<p>MIT. Use it, teach with it, change the numbers.</p>
 </section>
 <script src="uploader.js"></script>
 </body>
