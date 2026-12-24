@@ -10,7 +10,8 @@ Minimal browser page: visible Xtensa bytes, WebSerial, ROM bootloader, IRAM, GPI
 
 <img width="900" height="1600" alt="esp8266" src="https://github.com/user-attachments/assets/52adb0c1-6433-4401-81ae-1e5513c97371" />
 
-<img width="900" height="1600" alt="mks-dlc32" src="https://github.com/user-attachments/assets/d1e75f96-70b5-4e09-9d1e-a535fe3f2a18" />
+<img width="900" height="1600" alt="image" src="https://github.com/user-attachments/assets/a1800f38-63d8-4dc1-9f05-46b0020871d7" />
+
 
 
 
