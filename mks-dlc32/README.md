@@ -10,7 +10,8 @@ Minimal browser page: visible Xtensa bytes, WebSerial, ROM bootloader, IRAM, GPI
 
 <img width="900" height="1600" alt="esp8266" src="https://github.com/user-attachments/assets/52adb0c1-6433-4401-81ae-1e5513c97371" />
 
-<img width="900" height="1600" alt="image" src="https://github.com/user-attachments/assets/a1800f38-63d8-4dc1-9f05-46b0020871d7" />
+<img width="900" height="1600" alt="image" src="https://github.com/user-attachments/assets/6399b3c5-22f9-4898-9268-f0523a6a735d" />
+
 
 
 
