@@ -7,7 +7,11 @@ Minimal browser page: visible Xtensa bytes, WebSerial, ROM bootloader, IRAM, GPI
 - ESP8266: IRAM `0x40100000`, entry `0x4010000C`, GPIO5/D3 mask `32`.
 - ESP32 / MKS-DLC32: IRAM `0x40080000`, entry `0x40080014`, GPIO4/SCL mask `16`.
 
-<img width="900" height="1600" alt="image" src="https://github.com/user-attachments/assets/8bfdd200-0ba3-4bde-8364-9416f8e8d63a" />
+
+<img width="900" height="1600" alt="esp8266" src="https://github.com/user-attachments/assets/52adb0c1-6433-4401-81ae-1e5513c97371" />
+
+<img width="900" height="1600" alt="mks-dlc32" src="https://github.com/user-attachments/assets/d1e75f96-70b5-4e09-9d1e-a535fe3f2a18" />
+
 
 
 ## Mechanism
