@@ -7,6 +7,9 @@ Minimal browser page: visible Xtensa bytes, WebSerial, ROM bootloader, IRAM, GPI
 - ESP8266: IRAM `0x40100000`, entry `0x4010000C`, GPIO5/D3 mask `32`.
 - ESP32 / MKS-DLC32: IRAM `0x40080000`, entry `0x40080014`, GPIO4/SCL mask `16`.
 
+<img width="900" height="1600" alt="image" src="https://github.com/user-attachments/assets/8bfdd200-0ba3-4bde-8364-9416f8e8d63a" />
+
+
 ## Mechanism
 
 1. Reset into ROM bootloader.
