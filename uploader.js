@@ -26,7 +26,48 @@ const righe = [
 ];
 const tabella = document.getElementById('tabella');
 tabella.innerHTML = '<tr><th>Address</th><th>Opcode bytes</th><th>ASM</th><th>Explanation</th></tr>' +
-  righe.map((r,i) => `<tr><td>${r[0]}</td><td><input id="op${i}" value="${r[1]}" size="14"></td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+  righe.map((r,i) => `<tr${i === 4 ? ' style="background:#fffbe6"' : ''}><td>${r[0]}</td><td><input id="op${i}" value="${r[1]}" size="14"></td><td id="asm${i}">${r[2]}</td><td id="exp${i}">${r[3]}</td></tr>`).join('');
+
+// Bit switches for the mask byte in row 4: 42 A0 XX.
+const armadio = document.getElementById('armadio');
+const nomiPin = ['GPIO0','GPIO1(TX)','GPIO2(LED)','GPIO3(RX)','GPIO4(D4)','GPIO5(D3)','GPIO6(flash)','GPIO7(flash)'];
+armadio.innerHTML = '<b>Register drawer (8 switches -> byte XX in 42 A0 XX):</b><br>' +
+  [7,6,5,4,3,2,1,0].map(b =>
+    `<label style="margin-right:8px"><input type="checkbox" id="bit${b}" ${b === 5 ? 'checked' : ''}>bit${b} <small>${nomiPin[b]}</small></label>`
+  ).join('') +
+  '<div id="valoreBin" style="margin-top:4px"></div>';
+
+function aggiornaValore(mask) {
+  const hex = mask.toString(16).toUpperCase().padStart(2, '0');
+  const bin = mask.toString(2).padStart(8, '0');
+  document.getElementById('asm4').textContent = 'movi a4,' + mask;
+  document.getElementById('exp4').textContent = 'mask ' + mask + ' (0x' + hex + ')';
+  document.getElementById('valoreBin').textContent = `Binary: ${bin} | Decimal: ${mask} | Hex: 0x${hex}`;
+}
+
+function aggiornaDaSwitch() {
+  let mask = 0;
+  for (let b = 0; b < 8; b++) {
+    if (document.getElementById('bit' + b).checked) mask |= 1 << b;
+  }
+  const hex = mask.toString(16).toUpperCase().padStart(2, '0');
+  document.getElementById('op4').value = '42 A0 ' + hex;
+  aggiornaValore(mask);
+}
+
+[7,6,5,4,3,2,1,0].forEach(b =>
+  document.getElementById('bit' + b).onchange = aggiornaDaSwitch
+);
+document.getElementById('op4').oninput = () => {
+  const parti = document.getElementById('op4').value.trim().split(/\s+/);
+  if (parti.length !== 3 || !/^42$/i.test(parti[0]) || !/^A0$/i.test(parti[1]) || !/^[\da-f]{1,2}$/i.test(parti[2])) return;
+  const mask = parseInt(parti[2], 16);
+  for (let b = 0; b < 8; b++) {
+    document.getElementById('bit' + b).checked = !!(mask & (1 << b));
+  }
+  aggiornaValore(mask);
+};
+aggiornaValore(0x20);
 
 // ON/OFF by hand in the table: row 0x40100004, 04=W1TS sets bit5, 08=W1TC clears bit5.
 
