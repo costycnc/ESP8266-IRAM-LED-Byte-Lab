@@ -38,11 +38,21 @@ const chips={
 };
 let chip=chips[document.getElementById('chip').value];
 document.getElementById('chip').onchange=e=>{chip=chips[e.target.value];log('Chip '+e.target.value+' IRAM 0x'+chip.iram.toString(16).toUpperCase())};
-let port=null,writer=null,reader=null,attesa=null;
+let port=null,writer=null,reader=null,attesa=null,portBaud=null;
 const leggiChunk=()=>attesa||(attesa=reader.read().then(r=>{attesa=null;return r}));
-function resetPort(m){port=writer=reader=null;log(m)}
+function resetPort(m){port=writer=reader=null;portBaud=null;log(m)}
 async function apriResetSync(){
- if(!port){port=await navigator.serial.requestPort();await port.open({baudRate:document.getElementById('chip').value=='8266'?74880:115200});writer=port.writable.getWriter();reader=port.readable.getReader();port.addEventListener('disconnect',()=>resetPort('USB disconnected'));log('1. WebSerial open')}
+ const baud=document.getElementById('chip').value=='8266'?74880:115200;
+ if(port&&portBaud!=baud){
+  log('MCU changed: reopening USB at '+baud+' baud');
+  try{writer.releaseLock();reader.releaseLock()}catch(_){}
+  try{await port.close()}catch(_){}
+  writer=reader=null;attesa=null;portBaud=null;
+ }
+ if(!port||!writer){
+  if(!port){port=await navigator.serial.requestPort();port.addEventListener('disconnect',()=>resetPort('USB disconnected'))}
+  await port.open({baudRate:baud});portBaud=baud;writer=port.writable.getWriter();reader=port.readable.getReader();log('1. WebSerial open at '+baud+' baud')
+ }
  else log('1. Port already open');
  await port.setSignals({dataTerminalReady:false,requestToSend:true});await sleep(100);
  await port.setSignals({dataTerminalReady:true,requestToSend:false});await sleep(50);
@@ -51,8 +61,8 @@ async function apriResetSync(){
  try{await port.setSignals({dataTerminalReady:false,requestToSend:false})}catch(e){
   log('USB reappearing, reopening...');
   try{writer.releaseLock();reader.releaseLock()}catch(_){}
-  for(let i=0;i<20;i++){try{await port.open({baudRate:document.getElementById('chip').value=='8266'?74880:115200});break}catch(_){await sleep(300)}}
-  writer=port.writable.getWriter();reader=port.readable.getReader();attesa=null;log('USB reopened')}
+  for(let i=0;i<20;i++){try{await port.open({baudRate:baud});break}catch(_){await sleep(300)}}
+  writer=port.writable.getWriter();reader=port.readable.getReader();attesa=null;portBaud=baud;log('USB reopened')}
  log('2. Reset bootloader');
  const d=new Uint8Array(36).fill(0x55);d.set([7,7,0x12,0x20]);
  let r=[];
@@ -65,11 +75,45 @@ async function apriResetSync(){
   if(tentativo==99)break;
  }
  log('2b. SYNC reply: '+r.map(b=>b.toString(16).padStart(2,'0').toUpperCase()).join(' '));
+ return r.length>0;
 }
 const le32=n=>[n&255,(n>>8)&255,(n>>16)&255,(n>>24)&255];
 
 const agenti={'8266':{entry:0x4010000C,byte:[0, 0, 0, 96, 28, 0, 0, 96, 20, 9, 0, 96, 33, 253, 255, 49, 253, 255, 65, 253, 255, 82, 160, 115, 89, 4, 88, 3, 80, 80, 116, 22, 37, 255, 104, 2, 96, 96, 116, 12, 7, 130, 160, 4, 88, 3, 80, 80, 116, 22, 117, 255, 88, 2, 80, 80, 116, 128, 85, 1, 112, 120, 65, 80, 119, 32, 11, 136, 86, 72, 254, 92, 37, 87, 150, 16, 152, 7, 12, 72, 153, 2, 144, 152, 65, 11, 136, 86, 88, 255, 198, 237, 255, 12, 9, 12, 72, 88, 3, 80, 80, 116, 22, 117, 255, 88, 2, 80, 80, 116, 128, 85, 1, 144, 152, 65, 80, 153, 32, 11, 136, 86, 72, 254, 153, 7, 198, 228, 255, 0, 0, 0]},'32':{entry:0x40080014,byte:[0, 0, 244, 63, 28, 0, 244, 63, 160, 128, 244, 63, 161, 58, 216, 80, 0, 0, 0, 128, 33, 251, 255, 49, 251, 255, 65, 251, 255, 161, 251, 255, 169, 20, 161, 251, 255, 169, 4, 88, 3, 80, 80, 116, 22, 85, 255, 104, 2, 96, 96, 116, 12, 7, 12, 72, 88, 3, 80, 80, 116, 22, 117, 255, 88, 2, 80, 80, 116, 128, 85, 1, 112, 120, 65, 80, 119, 32, 11, 136, 86, 72, 254, 92, 37, 87, 150, 16, 152, 7, 12, 72, 153, 2, 144, 152, 65, 11, 136, 86, 88, 255, 198, 238, 255, 12, 9, 12, 72, 88, 3, 80, 80, 116, 22, 117, 255, 88, 2, 80, 80, 116, 128, 85, 1, 144, 152, 65, 80, 153, 32, 11, 136, 86, 72, 254, 153, 7, 198, 229, 255, 0, 0, 0]}};
-async function invia(p,entry){await apriResetSync();let c=0xEF;for(const x of p)c^=x;
+function chipPopup(title,html){
+ document.getElementById('popuptitle').textContent=title;
+ document.getElementById('popupcontent').innerHTML=html;
+ document.getElementById('popup').style.display='block';
+}
+async function leggiMagicChip(){
+ await writer.write(new Uint8Array([0xC0,0,0x0A,4,0,0,0,0,0,...le32(0x40001000),0xC0]));
+ let r=[],start=Date.now();
+ while(Date.now()-start<1200){
+  const x=await Promise.race([leggiChunk(),sleep(100).then(()=>null)]);
+  if(!x||!x.value)continue;
+  r.push(...x.value);
+  const i=r.findIndex((b,j)=>b==0xC0&&r[j+1]==1&&r[j+2]==0x0A);
+  if(i>=0&&r.length>=i+9)return (r[i+5]|r[i+6]<<8|r[i+7]<<16|r[i+8]<<24)>>>0;
+ }
+ return null;
+}
+async function invia(p,entry){
+ const selected=document.getElementById('chip').value;
+ const selectedName=selected=='8266'?'ESP8266':'ESP32 / MKS-DLC32';
+ if(!await apriResetSync()){
+  chipPopup('MCU not recognized','<p style="color:#b00020"><b>The board did not answer as '+selectedName+'.</b></p><p>The selected MCU may be wrong, or the board is not in the ROM bootloader. The agent was <b>not</b> installed.</p><p>Check the MCU selector, USB cable and board, then try again.</p>');
+  log('Stopped: no SYNC reply for selected '+selectedName);
+  return;
+ }
+ const magic=await leggiMagicChip();
+ const detected=magic==0xFFF0C101?'8266':magic==0x00F01D83?'32':null;
+ const detectedName=detected=='8266'?'ESP8266':detected=='32'?'ESP32 / MKS-DLC32':'unknown MCU';
+ log('Chip magic '+hex(magic||0)+' = '+detectedName);
+ if(detected!=selected){
+  chipPopup('Wrong MCU selected','<p style="color:#b00020"><b>You selected '+selectedName+', but the board answered as '+detectedName+'.</b></p><p>The agent was <b>not</b> installed.</p><p>'+(detected?'Change the MCU selector to <b>'+detectedName+'</b> and click <b>Install agent IRAM</b> again.':'This page supports only ESP8266 and classic ESP32.')+'</p>');
+  return;
+ }
+ let c=0xEF;for(const x of p)c^=x;
  await writer.write(new Uint8Array([0xC0,0,5,16,0,0,0,0,0,...le32(p.length),1,0,0,0,...le32(p.length),...le32(chip.iram),0xC0]));await sleep(100);
  await writer.write(new Uint8Array([0xC0,0,7,p.length+16,0,c,0,0,0,...le32(p.length),0,0,0,0,0,0,0,0,0,0,0,0,...p,0xC0]));await sleep(100);
  await writer.write(new Uint8Array([0xC0,0,6,8,0,0,0,0,0,0,0,0,0,...le32(entry),0xC0]));log('agent running')}
