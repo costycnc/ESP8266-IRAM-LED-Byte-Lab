@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><title>IRAM agent - GPIO registers</title>
+<h1>Install agent IRAM <button id="details">How ASM/IRAM works</button></h1>
+<p><b>Test ESP boards without touching flash.</b> A small ASM agent enters the chip’s live memory and lets you watch and move its real switches. You can learn how a pin works and hunt for a fault; at reset, everything disappears.</p>
+<p>Chip <select id="chip"><option value="8266">ESP8266</option><option value="32" selected>ESP32 / MKS-DLC32</option></select>
+<button id="agent">Install agent IRAM</button> <button id="readboth">Read ENABLE, OUT and IOMUX</button></p>
+<h2>ENABLE <span id="enableaddr"></span> <span id="enableval"></span> <button id="enablelegend">ENABLE legend</button></h2><div id="enablebits"></div>
+<h2>OUT <span id="outaddr"></span> <span id="outval"></span> <button id="outlegend">OUT legend</button></h2><div id="outbits"></div>
+<p>Checked box = switch at 1. Empty box = switch at 0. As soon as you change it, the new value is written immediately.</p>
+<div id="log" style="height:10em;overflow:auto;white-space:pre-wrap;border:1px solid #888;font-family:monospace"></div>
+<h2>IOMUX: the pin’s job <span id="iomuxaddr"></span> <span id="iomuxval"></span> <button id="legend">Pin legend</button></h2><div id="iomuxbits"></div>
+<h2>Custom register</h2>
+<p><button id="customopen">Use another register...</button></p>
+<div id="custombox" style="display:none">
+<p>Address <input id="customaddr" placeholder="0x........" size="14"> <button id="customread">Read register</button> <span id="customval"></span></p>
+<div id="custombits"></div>
+<p>Read it before touching it: after reading, the checkboxes become active and every change immediately writes the whole 32-bit value.</p>
+</div>
+<div id="popup" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10">
+ <div style="background:white;color:black;max-width:850px;max-height:88vh;overflow:auto;margin:4vh auto;padding:20px;border:2px solid #444;font-family:sans-serif;line-height:1.45">
+  <button id="closepopup" style="float:right">× Close</button>
+  <h2 id="popuptitle"></h2>
+  <div id="popupcontent"></div>
+ </div>
+</div>
+<div id="answerpopup" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20">
+ <div style="background:white;color:black;max-width:360px;margin:28vh auto;padding:22px;border:3px solid #222;font-family:sans-serif;line-height:1.45;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.35)">
+  <div id="answercontent" style="font-size:20px"></div>
+  <p><button id="closeanswer" style="font-size:17px;padding:6px 18px">Continue</button></p>
+ </div>
+</div>
+<script src="uploader.js"></script>
