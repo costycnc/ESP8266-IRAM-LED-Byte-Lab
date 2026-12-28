@@ -14,6 +14,27 @@ whatever was in flash before.
 Change one number in the opcode table and a different pin lights up.
 Add two masks together and two LEDs light up. That is the whole lesson.
 
+## New: IRAM Register Agent
+
+The Byte Lab sends a few machine bytes once and lights an LED. The
+**[IRAM Register Agent](agente/)** goes one step further: it installs a small
+ASM worker in the chip's live IRAM memory, and that worker stays there
+answering simple serial commands.
+
+```text
+browser -> WebSerial -> ASM agent in IRAM
+        -> read/write real registers -> 32 switches -> pin -> LED
+```
+
+With it you can read and write **ENABLE**, **OUT**, and **IOMUX** again and
+again, without resetting the board for every operation and without touching
+flash. It supports **ESP8266** and **ESP32 / MKS-DLC32**, includes legends
+for the pin registers, a visual binary/drawer explanation, and a custom
+register mode with a safety warning.
+
+Open the agent page in the [`agente/`](agente/) folder, or read its
+[README](agente/README.md).
+
 ## The chain
 
 ```text
